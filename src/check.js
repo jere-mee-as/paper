@@ -404,6 +404,10 @@ const path = require('path');
   await p.evaluate(() => PAPER.onNative('home', null)); await settle(); expect((await st()).toy === '', 'home closes a toy');
   await p.reload(); await wait(700); expect((await st()).theme.auto === true, 'theme survives a reload');
   await p.evaluate(() => PAPER.setTheme({ auto: false, color: 'lapis', pat: 'wedges', str: 'bold' })); await wait(800);
+  // restart (0.12.2)
+  await p.evaluate(() => PAPER.onNative('home', null)); await settle();
+  await find('restart'); expect((await p.$$eval('#results .row', (r) => r.map((x) => x.textContent))).some((t) => /Restart Paper/.test(t)), 'search "restart" offers Restart Paper');
+  await tapEl('#results .row'); await wait(1600); expect(Math.round((await st()).hx) === 0 && (await st()).theme.color === 'lapis', 'Paper restarts on Home with settings kept');
   // unfolded
   await p.setViewportSize({ width: 884, height: 760 }); await wait(500); await shot('13-unfolded');
   await browser.close();

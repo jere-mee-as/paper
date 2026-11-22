@@ -624,7 +624,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const J = (s, d) => { try { const v = typeof s === 'string' ? JSON.parse(s) : s; return v == null ? d : v; } catch (e) { return d; } };
   const call = (fn, ...a) => { try { return N[fn](...a); } catch (e) { console.warn('PaperNative.' + fn, e); return null; } };
-  const PAGE_VERSION = '0.12.1';
+  const PAGE_VERSION = '0.12.2';
 
   // ------------------------------------------------------------------ saved state
   const KEY = 'paper.v1';
@@ -1398,6 +1398,12 @@ if (!window.PaperNative) window.PaperNative = (function () {
     }).join('');
   }
 
+  // Restart: save, fade out, reload the page (picks up a downloaded update too). Settings and layout are kept.
+  function restartPaper() {
+    save(); haptic('long');
+    const a = $('#app'); a.style.transition = 'opacity .22s ease, transform .22s ease'; a.style.opacity = '0'; a.style.transform = 'scale(.97)';
+    setTimeout(() => location.reload(), 240);
+  }
   // The Folders page moves in sections, not a free scroll: as many cards as fit the screen, and a swipe up/down
   // springs to the next set (0.12.0). FSEC.k = section, FSEC.pos = fractional position while dragging.
   const FSEC = { n: 0, k: 0, pos: 0, starts: [0] };
@@ -1497,6 +1503,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
     ['Plain mode', 'Mode', () => setMode(false)],
     ['Settings', 'Paper', () => openSettings()],
     ['Update Paper', 'Paper', () => { openSettings(); checkUpdates(); }],
+    ['Restart Paper', 'Paper', () => restartPaper()],
     ['Edit home apps', 'Paper', () => openHomeEditor()],
     ['Icon view', 'Look', () => setTheme({ view: 'grid' })],
     ['Name view', 'Look', () => setTheme({ view: 'list' })],
