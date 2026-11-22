@@ -8,7 +8,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const J = (s, d) => { try { const v = typeof s === 'string' ? JSON.parse(s) : s; return v == null ? d : v; } catch (e) { return d; } };
   const call = (fn, ...a) => { try { return N[fn](...a); } catch (e) { console.warn('PaperNative.' + fn, e); return null; } };
-  const PAGE_VERSION = '0.12.2';
+  const PAGE_VERSION = '0.13.0';
 
   // ------------------------------------------------------------------ saved state
   const KEY = 'paper.v1';
@@ -494,7 +494,7 @@
   function startHold(target) {
     const el = target.closest && target.closest('[data-hold]');
     if (!el || !el.dataset.hold) return;
-    holdEl = el; el.classList.add('pressing');
+    holdEl = el; if (el.dataset.hold !== 'homeadd') el.classList.add('pressing');
     holdT = setTimeout(() => {
       holdT = 0; el.classList.remove('pressing');
       if (/^home:(grid|dock):/.test(el.dataset.hold) && G && G.x != null) { const g0 = G; G = null; suppress(); haptic('long'); arrangeStart(el, g0.lx != null ? g0.lx : g0.x, g0.ly != null ? g0.ly : g0.y); return; }
@@ -889,6 +889,7 @@
     ['Update Paper', 'Paper', () => { openSettings(); checkUpdates(); }],
     ['Restart Paper', 'Paper', () => restartPaper()],
     ['Edit home apps', 'Paper', () => openHomeEditor()],
+    ['Add to Home', 'Paper', () => openPicker({ home: true })],
     ['Icon view', 'Look', () => setTheme({ view: 'grid' })],
     ['Name view', 'Look', () => setTheme({ view: 'list' })],
     ['Show names', 'Look', () => setTheme({ view: 'grid', gnames: true })],
@@ -932,18 +933,28 @@
     return picks.slice(0, 4).map((k) => byKey.get(k));
   }
   let RES = [];
+  // search rows carry the app's icon (0.13.0); folders and commands get a quiet glyph so the names line up
+  const RGLYPH = {
+    fold: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    cmd: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>'
+  };
+  function rowIcon(r) {
+    const a = (r.key && byKey.get(r.key)) || (r.q !== undefined && findApp([r.w]));   // web / map rows show Brave / Maps
+    if (a) return '<span class="ric' + (S.theme.icons === 'tint' ? ' tint' : '') + '">' + appIcon(a) + '</span>';
+    return '<span class="ric g">' + (/folder/i.test(r.w || '') ? RGLYPH.fold : RGLYPH.cmd) + '</span>';
+  }
   function renderResults() {
     RES = results();
     const box = $('#results');
     if (!$('#q').value.trim()) {
       const sug = suggested();
       const rec = (S.recent || []).slice(0, 4);
-      box.innerHTML = (sug.length ? '<section class="glass card"><span class="mono">Suggested</span><div class="sug">' + sug.map((a) => '<button class="sg" data-open="' + esc(a.key) + '" data-label="' + esc(a.label) + '">' + esc(shortName(a.label)) + '</button>').join('') + '</div></section>' : '') +
-        (rec.length ? '<section class="glass card"><span class="mono">Recent</span>' + rec.map((r, i) => '<button class="row" data-recent="' + i + '"><span class="l">' + esc(r.n) + '</span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' : '') +
+      box.innerHTML = (sug.length ? '<section class="glass card"><span class="mono">Suggested</span><div class="sug">' + sug.map((a) => '<button class="sg" data-open="' + esc(a.key) + '" data-label="' + esc(a.label) + '">' + rowIcon({ key: a.key }) + '<span>' + esc(shortName(a.label)) + '</span></button>').join('') + '</div></section>' : '') +
+        (rec.length ? '<section class="glass card"><span class="mono">Recent</span>' + rec.map((r, i) => '<button class="row" data-recent="' + i + '"><span class="rl">' + rowIcon(r) + '<span class="l">' + esc(r.n) + '</span></span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' : '') +
         '<p class="hint">Apps, folders, or commands like “jere mode” and “update”. Swipe up to go back.</p>';
       return;
     }
-    box.innerHTML = RES.length ? '<section class="glass card">' + RES.map((r, i) => '<button class="row' + (i === 0 ? ' best' : '') + '" data-res="' + i + '"><span class="l">' + esc(r.n) + '</span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' :
+    box.innerHTML = RES.length ? '<section class="glass card">' + RES.map((r, i) => '<button class="row' + (i === 0 ? ' best' : '') + '" data-res="' + i + '"><span class="rl">' + rowIcon(r) + '<span class="l">' + esc(r.n) + '</span></span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' :
       '<p class="hint">Nothing matches.</p>';
   }
   function remember(r) {
@@ -1090,6 +1101,7 @@
   function onHold(el) {
     const h = el.dataset.hold || '';
     if (h === 'clock' || h === 'paper-settings') return openSettings();
+    if (h === 'homeadd') { haptic('long'); return openPicker({ home: true }); }   // hold an empty spot on Home
     if (h.startsWith('foldtitle:')) {
       // holding an open folder's name: add apps, rename, delete
       const i = +h.split(':')[1];
@@ -1116,6 +1128,11 @@
     if (h.startsWith('home:')) {
       if (!a) items.push({ id: 'c', label: 'Choose the app', run: () => openPicker({ where: h }) });
       items.push({ id: 'h', label: 'Remove from Home', run: () => { const [, c, i] = h.split(':'); S.home[c].splice(+i, 1); save(); renderHome(); } });
+    }
+    if (a && S.jere && !h.startsWith('home:')) {
+      const on = onHome(key);
+      items.push(on ? { id: 'h', label: 'Remove from Home', run: () => { setOnHome(key, false); toast('Removed from Home'); } }
+        : { id: 'h', label: 'Add to Home', run: () => { setOnHome(key, true); toast('Added to Home'); } });
     }
     if (h.startsWith('infolder:')) items.push({ id: 'f', label: 'Remove from folder', run: () => { const i = +h.split(':')[1]; S.folders[i].keys = S.folders[i].keys.filter((x) => x !== key); save(); renderFolders(); if (folderOpen === i) { closeFolder(true); openFolder(i); } } });
     if (a && S.jere) { const f = S.folders.find((x) => x.keys.includes(key)); items.push({ id: 'm', label: 'Move to folder…', note: f ? f.name : '', run: () => appSheet(key, label, h) }); }
@@ -1151,15 +1168,24 @@
 
   // App picker: toggles membership in a folder, or fills a Home slot.
   let picker = null;
+  // Home membership for the arrangement in use: the free grid (+ dock), or People/Things (new apps go to Things)
+  function onHome(key) { return homeAll().some((h) => h.key === key); }
+  function setOnHome(key, on) {
+    const dock = S.theme.view === 'grid' && S.theme.org === 'dock', lists = dock ? ['grid', 'dock'] : ['people', 'things'];
+    if (on) { if (!onHome(key)) { const a = byKey.get(key); S.home[dock ? 'grid' : 'things'].push({ name: shortName(a.label), alias: [a.label], key }); } }
+    else lists.forEach((c) => { S.home[c] = S.home[c].filter((h) => h.key !== key); });
+    save(); renderHome();
+  }
   function openPicker(p) {
     picker = p;
-    const title = p.fold != null ? 'Add to ' + S.folders[p.fold].name : 'Choose the app for this spot';
+    const title = p.home ? 'Apps on Home' : p.fold != null ? 'Add to ' + S.folders[p.fold].name : 'Choose the app for this spot';
+    const multi = p.home || p.fold != null;
     const list = APPS.map((a) => {
-      const on = p.fold != null ? S.folders[p.fold].keys.includes(a.key) : false;
-      return '<button class="pick' + (on ? ' on' : '') + '" data-pk="' + esc(a.key) + '"><span>' + esc(a.label) + '</span><span class="ck">' + (on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="stroke:var(--bg)" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</span></button>';
+      const on = p.home ? onHome(a.key) : p.fold != null ? S.folders[p.fold].keys.includes(a.key) : false;
+      return '<button class="pick' + (on ? ' on' : '') + '" data-pk="' + esc(a.key) + '"><span class="rl">' + rowIcon({ key: a.key }) + '<span>' + esc(a.label) + '</span></span><span class="ck">' + (on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="stroke:var(--bg)" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</span></button>';
     }).join('');
     sheetKind = 'picker';
-    openSheet('<h2>' + esc(title) + '</h2><div class="grp">' + list + '</div>' + (p.fold != null ? '<div class="btnrow" style="margin-top:16px"><button class="btn solid" data-act="close">Done</button></div>' : ''));
+    openSheet('<h2>' + esc(title) + '</h2>' + (p.home ? '<p class="hint" style="margin-top:0">Tap to add or take off. New apps go at the end of the grid; hold and drag them where you want.</p>' : '') + '<div class="grp">' + list + '</div>' + (multi ? '<div class="btnrow" style="margin-top:16px"><button class="btn solid" data-act="close">Done</button></div>' : ''));
   }
 
   function openHomeEditor() {
@@ -1285,6 +1311,7 @@
   });
   function pick(key) {
     if (!picker) return;
+    if (picker.home) { const sc = $('#sbody').scrollTop; setOnHome(key, !onHome(key)); openPicker(picker); requestAnimationFrame(() => requestAnimationFrame(() => { $('#sbody').scrollTop = sc; })); return; }
     if (picker.fold != null) {
       const f = S.folders[picker.fold];
       if (f.keys.includes(key)) f.keys = f.keys.filter((x) => x !== key); else f.keys.push(key);

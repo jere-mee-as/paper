@@ -456,3 +456,15 @@ h1{margin:0;font-weight:300;font-size:42px;line-height:1.05;letter-spacing:-1.6p
 #fsecdots{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;z-index:2;pointer-events:none}
 #fsecdots i{width:5px;height:5px;border-radius:3px;background:rgba(var(--inkRGB),.2);transition:height .25s var(--ease),background-color .25s}
 #fsecdots i.on{height:14px;background:var(--ink)}
+
+/* icons in search (0.13.0) */
+.rl{display:flex;align-items:center;gap:12px;min-width:0}
+.ric{flex:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.ric .fic{width:32px;height:32px;border-radius:9px}
+.ric .fic b{font-size:14px}
+.ric.g{border-radius:9px;background:rgba(var(--inkRGB),.07);color:var(--ink2)}
+.ric.tint img{filter:url(#duo)}
+.ric.tint .fic{background:rgba(var(--inkRGB),.1)}
+.sg{display:inline-flex;align-items:center;gap:8px}
+.sg .ric,.sg .ric .fic{width:24px;height:24px;border-radius:7px}
+.sg .ric .fic b{font-size:11px}

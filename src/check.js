@@ -376,6 +376,33 @@ const path = require('path');
   expect((await p.$$('#hdock .gi')).length === 4 && (await p.$eval('#gfree .gi', (e) => e.dataset.label)) === dFirst, 'drag back out of the dock');
   await p.reload(); await wait(800); expect((await p.$eval('#gfree .gi', (e) => e.dataset.label)) === dFirst, 'arrangement survives a reload');
   expect(!(await p.$('#dragGhost')), 'no ghost left behind');
+  // adding apps to Home (0.13.0)
+  await p.evaluate(() => PAPER.onNative('home', null)); await settle();
+  const hg0 = (await p.$$('#gfree .gi')).length; const hgb = await (await p.$('#gfree')).boundingBox();
+  const lastB = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#gfree .gi')].map((x) => x.getBoundingClientRect().bottom))); await touch('touchStart', hgb.x + hgb.width / 2, lastB + 40); await wait(620); await touch('touchEnd'); await wait(500);
+  expect(/Apps on Home/.test(await p.$eval('#sbody', (e) => e.textContent)), 'holding an empty spot on Home opens Apps on Home'); await shot('65-home-picker');
+  const hoff = await p.$eval('#sbody .pick:not(.on)', (e) => e.dataset.pk);
+  await tapEl('#sbody .pick[data-pk="' + hoff + '"]'); await wait(400);
+  expect((await p.$$('#gfree .gi')).length === hg0 + 1 && !!(await p.$('#sbody .pick.on[data-pk="' + hoff + '"]')), 'tapping an app adds it to the grid and ticks it');
+  await tapEl('#sbody .pick[data-pk="' + hoff + '"]'); await wait(400);
+  expect((await p.$$('#gfree .gi')).length === hg0, 'tapping again takes it hoff');
+  await p.evaluate(() => PAPER.onNative('back', null)); await settle();
+  await find('cla'); await wait(200); await shot('67-search-icons');
+  expect(!!(await p.$('#results .row .ric .fic')) && !!(await p.$('#results .row .ric')), 'search rows show app icons');
+  const ov = await p.evaluate(() => [...document.querySelectorAll('#results .row .l')].filter((x) => x.getBoundingClientRect().right > x.closest('.row').getBoundingClientRect().right).length);
+  expect(ov === 0, 'names still fit beside the icons');
+  await find('add to home'); expect((await p.$$eval('#results .row', (r) => r.map((x) => x.textContent))).some((t) => /Add to Home/.test(t)), 'search "add to home" is there');
+  await p.evaluate(() => PAPER.onNative('home', null)); await settle();
+  // hold an app in a folder card → Add to Home
+  await swipe(330, 450, 60, 450); await wait(400);
+  const fk = await p.evaluate(() => { const on = new Set([...document.querySelectorAll('#gfree .gi, #hdock .gi')].map((x) => x.dataset.key)); const b = [...document.querySelectorAll('#tiles .fb')].find((x) => !on.has(x.dataset.key) && +getComputedStyle(x.closest('.fcard')).opacity > .5 && x.getBoundingClientRect().left >= 0 && x.getBoundingClientRect().right <= innerWidth); return b ? b.dataset.key : ''; });
+  const fbb = await p.evaluate((k) => { const r = document.querySelector('#tiles .fb[data-key="' + k + '"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 30]; }, fk);
+  await touch('touchStart', fbb[0], fbb[1]); await wait(620); await touch('touchEnd'); await wait(450);
+  const mi2 = await p.$$eval('#liftMenu button, .liftmenu button, [data-mi]', (b) => b.map((x) => x.textContent));
+  expect(mi2.some((t) => /Add to Home/.test(t)), 'folder app menu has Add to Home ' + JSON.stringify(mi2)); await shot('66-folder-add-home');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Add to Home$/.test(x.textContent.trim())); b.click(); }); await wait(400);
+  await p.evaluate(() => PAPER.onNative('home', null)); await settle();
+  expect((await p.$$eval('#gfree .gi', (e) => e.map((x) => x.dataset.key))).includes(fk), 'the folder app is now on the Home grid');
   await p.evaluate(() => PAPER.setTheme({ color: 's-ember', layout: 'shell' })); await wait(500); await shot('64-dock-shell');
   await p.evaluate(() => PAPER.setTheme({ color: 'paper', layout: 'paper', gnames: false })); await wait(300);
   // weather
