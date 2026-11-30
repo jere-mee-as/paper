@@ -8,7 +8,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const J = (s, d) => { try { const v = typeof s === 'string' ? JSON.parse(s) : s; return v == null ? d : v; } catch (e) { return d; } };
   const call = (fn, ...a) => { try { return N[fn](...a); } catch (e) { console.warn('PaperNative.' + fn, e); return null; } };
-  const PAGE_VERSION = '0.13.0';
+  const PAGE_VERSION = '0.14.0';
 
   // ------------------------------------------------------------------ saved state
   const KEY = 'paper.v1';
@@ -642,9 +642,11 @@
       const t = hm(d), k = t.indexOf(':');
       $('#clock').innerHTML = esc(t.slice(0, k)) + '<br>' + esc(t.slice(k));
       $('#lhead').innerHTML = ledgerHead(d);
-    } else $('#clock').textContent = hm(d);
+    } else if (S.theme.layout === 'maison') $('#clock').innerHTML = esc(hm(d)) + '<span class="ap">' + (d.getHours() < 12 ? 'am' : 'pm') + '</span>';
+    else $('#clock').textContent = hm(d);
     $('#clock').setAttribute('aria-label', hm(d) + '. Hold for settings');
-    $('#date').textContent = DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()];
+    if (S.theme.layout === 'maison') $('#date').innerHTML = maisonDate(d);
+    else $('#date').textContent = DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()];
   }
   function appBtn(h, where) {
     const ok = h.key && byKey.has(h.key);
@@ -896,6 +898,9 @@
     ['Dock and grid', 'Look', () => setTheme({ view: 'grid', org: 'dock' })],
     ['People and Things', 'Look', () => setTheme({ org: 'split' })],
     ['Hide names', 'Look', () => setTheme({ view: 'grid', gnames: false })],
+    ['Maison layout', 'Look', () => setLayout('maison')],
+    ['Paper layout', 'Look', () => setLayout('paper')],
+    ['SHELL layout', 'Look', () => setLayout('shell')],
     ['Fun stuff', 'Hidden', () => openFun()],
     ['Themes', 'Hidden', () => openThemes()],
     ['Phone notifications', 'Phone', () => call('shade')],
@@ -1256,12 +1261,13 @@
     if (d.color) { setTheme({ color: d.color, auto: false }); return; }
     if (d.pat) { setTheme({ pat: d.pat }); return; }
     if (d.str) { setTheme({ str: d.str }); return; }
-    if (d.set !== undefined) { const z = SETS[+d.set]; setTheme({ color: z[1], pat: z[2], str: z[3], auto: false, font: z[4] || 'paper' }); return; }
+    if (d.set !== undefined) { const z = SETS[+d.set]; setTheme(Object.assign({ color: z[1], pat: z[2], str: z[3], auto: false, font: z[4] || 'paper' }, z[5] ? { layout: z[5] } : {})); return; }
     if (d.font) { setTheme({ font: d.font }); return; }
     if (d.view) { setTheme({ view: d.view }); return; }
     if (d.org) { setTheme({ view: 'grid', org: d.org }); return; }
     if (d.gnames) { setTheme({ view: 'grid', gnames: d.gnames === 'on' }); return; }
-    if (d.layout) { setTheme({ layout: d.layout }); renderHome(); return; }
+    if (d.layout) { setLayout(d.layout); return; }
+    if (d.go) { goMaison(d.go); return; }
     if (d.icons) { setTheme({ icons: d.icons }); renderHome(); return; }
     if (d.ficons) { setTheme({ ficons: d.ficons }); renderFolders(); return; }
     if (d.fis) { S.theme.ficons = d.fis; save(); renderFolders(); markFolderIcon(); haptic('tick'); return; }

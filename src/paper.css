@@ -468,3 +468,69 @@ h1{margin:0;font-weight:300;font-size:42px;line-height:1.05;letter-spacing:-1.6p
 .sg{display:inline-flex;align-items:center;gap:8px}
 .sg .ric,.sg .ric .fic{width:24px;height:24px;border-radius:7px}
 .sg .ric .fic b{font-size:11px}
+
+/* Maison layout (0.14.0): jere.ing's front door. Small caps Inter labels, Instrument Serif clock, date, names and headings, square icons, hairlines instead of cards. */
+#mnav{display:none}
+#app.maison{--serif:'Instrument Serif',Georgia,serif}
+#app.maison #mnav{display:flex;justify-content:flex-end;gap:18px;margin:-26px 28px 0 0;flex-shrink:0}
+#app.maison #mnav button{min-height:40px;font-size:10.5px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink)}
+#app.maison #mnav button:active{opacity:.5}
+#app.maison .mono{font-size:10.5px;font-weight:500;letter-spacing:1.6px}
+#app.maison .clockrow{flex-direction:column;align-items:flex-start;justify-content:flex-start;margin-top:26px}
+#app.maison #clock{font-family:var(--serif);font-weight:400;font-size:112px;line-height:.86;letter-spacing:-2.5px}
+#app.maison #clock .ap{font-style:italic;font-size:38px;letter-spacing:0;margin-left:6px}
+#app.maison #date{font-family:var(--serif);font-size:28px;line-height:1.12;letter-spacing:-.1px;text-transform:none;color:var(--ink);font-weight:400;margin-top:18px!important}
+#app.maison #date em{font-style:italic}
+#app.maison .cols{margin-top:28px;padding-top:18px;border-top:1px solid var(--line2)}
+#app.maison .col>.mono{margin-bottom:8px}
+#app.maison .page .app,#app.maison.withicons .page .app{font-family:var(--serif);font-weight:400;font-size:calc(25px * var(--fs,1));letter-spacing:-.2px;min-height:44px}
+#app.maison #plainList .app{font-size:23px}
+#app.maison #plainList{margin-top:22px;border-top:1px solid var(--line2);padding-top:6px}
+#app.maison #rail{top:calc(var(--top,24px) + 300px)}
+#app.maison #rail button{font-family:Inter,system-ui,sans-serif;font-size:9.5px;font-weight:500}
+/* icon view */
+#app.maison.gridview .cols{margin-top:28px}
+#app.maison.gridview .col+.col{border-top-color:var(--line2)}
+#app.maison #gfree{margin-top:28px;padding-top:22px;border-top:1px solid var(--line2)}
+#app.maison .fic{border-radius:4px!important;box-shadow:0 0 0 .5px rgba(var(--inkRGB),.16)!important}
+#app.maison .ficon{border-radius:3px!important}
+#app.maison .gi .fil,#app.maison .fb .fil,#app.maison .ficons .fil{font-family:var(--serif);font-size:14px;letter-spacing:0}
+#app.maison #hdock{border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--line2);left:var(--pad);right:var(--pad);padding:0}
+#app.maison .tmini .fic,#app.maison .tm{border-radius:2px!important}
+/* folders */
+#app.maison .fsearch{border-radius:0;background:transparent;border-bottom:1px solid var(--line2);padding:0 2px}
+#app.maison #fq{font-family:var(--serif);font-size:22px}
+#app.maison .fcard{background:transparent;border-radius:0;box-shadow:none;border-top:1px solid var(--line2);padding:8px 0 14px}
+#app.maison .fch{padding:0 2px}
+#app.maison .fpg{padding:4px 0 0}
+#app.maison .fcn{font-family:var(--serif);font-size:calc(27px * var(--fs,1));letter-spacing:-.3px}
+#app.maison .fcc{font-size:10.5px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase}
+#app.maison .tile{background:transparent;border-radius:0;box-shadow:none;border-top:1px solid var(--line2);padding:12px 2px}
+#app.maison .tname{font-family:var(--serif);font-weight:400;font-size:calc(28px * var(--fs,1));letter-spacing:-.3px}
+#app.maison .tname.tgn{font-size:calc(22px * var(--fs,1))}
+#app.maison #fview{border-radius:6px}
+#app.maison .fname{font-family:var(--serif);font-weight:400;font-size:40px;letter-spacing:-.4px}
+#app.maison .chip{border-radius:2px}
+/* calendar, now, search, sheets */
+#app.maison .over h1,#app.maison .calhead h1{font-family:var(--serif);font-weight:400;font-size:46px;letter-spacing:-.6px}
+#app.maison .card{border-radius:4px}
+#app.maison .qwrap{border-radius:4px}
+#app.maison #q{font-family:var(--serif);font-size:22px}
+#app.maison #sheet h2{font-family:var(--serif);font-weight:400;font-size:36px;letter-spacing:-.4px}
+#app.maison .glass,#app.maison .card{background:rgba(var(--bgRGB),.94);border:1px solid var(--line);box-shadow:none}
+#app.maison .dock{border-radius:4px}
+#app.maison .ev .nt{font-family:var(--serif);font-weight:400;font-size:21px;letter-spacing:-.1px}
+#app.maison .ti{font-family:var(--serif);font-weight:400;font-size:21px;letter-spacing:-.1px}
+#app.maison .mcard .ti{font-size:23px}
+#app.maison .mt{font-family:var(--serif);font-size:20px;line-height:1.25}
+#app.maison .mart{border-radius:3px}
+#app.maison .mbg{opacity:.14}
+@media (min-width:760px){
+  #app.maison #clock{font-size:84px}
+  #app.maison #clock .ap{font-size:30px}
+  #app.maison #date{font-size:22px}
+  #app.maison .calhead h1{font-size:34px}
+  #app.maison #mnav{margin-right:40px;gap:12px;flex-wrap:wrap;row-gap:0}
+  #app.maison #mnav button{font-size:9.5px;letter-spacing:1.1px}
+  #app.maison #gfree .gi .fic,#app.maison #colPeople .gi .fic,#app.maison #colThings .gi .fic{width:56px;height:56px}
+}

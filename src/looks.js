@@ -60,10 +60,34 @@
     ['R', 'G', 'B'].forEach((ch, i) => { const f = document.getElementById('duo' + ch); if (f) f.setAttribute('tableValues', [lo[i], lo[i], mid[i], hi[i]].map((v) => (v / 255).toFixed(3)).join(' ')); });
   }
 
-  // SHELL layout
+  // Layouts: 'paper' | 'shell' | 'maison'. Picking Maison the first time over the default Paper color also picks Maison's cream.
+  function setLayout(l) {
+    const patch = { layout: l };
+    if (l === 'maison' && S.theme.color === 'paper' && !S.theme.auto) patch.color = 'maison';
+    if (l !== 'maison' && S.theme.color === 'maison') patch.color = 'paper';
+    setTheme(patch); renderHome();
+  }
+  // Maison (jere.ing's front door): a top row of page links, a serif clock, the date as a headline.
+  const DAYF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONF = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const nth = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  function maisonDate(d) {
+    const L = S.theme.live;
+    const wx = S.theme.wx === 'real' && L && L.code >= 0
+      ? (L.temp != null ? L.temp + '°, ' : '') + esc(String(WX_TEXT[L.code] || 'weather').toLowerCase()) + ' in Reston.'
+      : MONF[d.getMonth()] + ' in Reston.';
+    return DAYF[d.getDay()] + ', <em>the ' + nth(d.getDate()) + '.</em><br>' + wx;
+  }
+  function goMaison(w) {
+    if (w === 'cal') { setOver(''); goPage(-1); }
+    else if (w === 'fold') { setOver(''); goPage(1); }
+    else setOver(w === 'now' ? 'now' : 'search');
+  }
+
   function applyLayout() {
     const on = S.theme.layout === 'shell';
     $('#app').classList.toggle('ledger', on);
+    $('#app').classList.toggle('maison', S.theme.layout === 'maison');
     if (on && !document.getElementById('font-ledgerclock')) {
       const l = document.createElement('link'); l.id = 'font-ledgerclock'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100&display=swap'; document.head.appendChild(l);

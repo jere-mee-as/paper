@@ -12,6 +12,7 @@
   const T = (g, id, n, bg, ink, acc, grad, ang) => TH.push({ g, id, n, bg: bg || grad[Math.floor(grad.length / 2)], ink, acc, grad, ang });
   // palettes
   T('pal', 'paper', 'Paper', '#ECE9E2', '#171614', '#C4551F');
+  T('pal', 'maison', 'Maison', '#F2F0EB', '#111111', '#111111');
   T('pal', 'sage', 'Sage', '#DDE5D8', '#1B2A1E', '#B5532A');
   T('pal', 'sand', 'Sand', '#EADFC8', '#2A2114', '#1F6F6B');
   T('pal', 'blush', 'Blush', '#F1DCD9', '#2B1517', '#3B4FBF');
@@ -326,6 +327,7 @@
     ['terminal', 'Terminal', "VT323,ui-monospace,monospace", "VT323,ui-monospace,monospace", 'VT323'],
     ['system', 'System', "system-ui,'Roboto',sans-serif", "ui-monospace,'Roboto Mono',monospace", '']
   ];
+  const MAISON_FONT = ['maison', 'Maison', "Inter,system-ui,'Roboto',sans-serif", "Inter,system-ui,'Roboto',sans-serif", 'Instrument+Serif:ital@0;1'];
   // Fonts whose letters run small or large get nudged to the same x-height as Inter, so nothing reflows.
   const FSA = { editorial: 0.56, terminal: 0.56, typewriter: 0.52 };
   // Monospace fonts are wider: Home's app names shrink a little so the two columns never collide.
@@ -337,7 +339,8 @@
   }
   function applyFont() {
     // the SHELL layout always uses SHELL's font (JetBrains Mono; the clock is Inter Thin)
-    const f = FONTS.find((x) => x[0] === (S.theme.layout === 'shell' ? 'shell' : S.theme.font)) || FONTS[0], st = document.documentElement.style;
+    // the Maison layout is jere.ing's: Inter for labels, Instrument Serif for the clock, names and headings
+    const f = S.theme.layout === 'maison' ? MAISON_FONT : FONTS.find((x) => x[0] === (S.theme.layout === 'shell' ? 'shell' : S.theme.font)) || FONTS[0], st = document.documentElement.style;
     loadFont(f); st.setProperty('--sans', f[2]); st.setProperty('--mono', f[3]);
     st.setProperty('font-size-adjust', FSA[f[0]] ? String(FSA[f[0]]) : 'none');
     st.setProperty('--fs', String(FS[f[0]] || 1));
@@ -348,7 +351,7 @@
 
   // ---- the Themes folder
   const SETS = [['Tablet', 'lapis', 'wedges', 'bold'], ['Blueprint', 'blueprint', 'blueprint', 'bold'], ['Arcade', 'arcade', 'maze', 'soft'], ['Terrazzo', 'sand', 'terrazzo', 'bold'], ['Night sky', 'sun-night', 'stars', 'bold'],
-    ['Desert', 'g-dune', 'dunes', 'bold'], ['Memphis', 'butter', 'memphis', 'bold'], ['Graph paper', 'news', 'grid', 'soft'], ['Picnic', 'm-red', 'gingham', 'soft'], ['Paper', 'paper', 'none', 'soft'], ['SHELL', 's-ember', 'none', 'soft', 'shell'], ['Terminal', 'terminal', 'scan', 'bold', 'terminal'], ['Newspaper', 'news', 'none', 'soft', 'editorial']];
+    ['Desert', 'g-dune', 'dunes', 'bold'], ['Memphis', 'butter', 'memphis', 'bold'], ['Graph paper', 'news', 'grid', 'soft'], ['Picnic', 'm-red', 'gingham', 'soft'], ['Paper', 'paper', 'none', 'soft'], ['SHELL', 's-ember', 'none', 'soft', 'shell'], ['Terminal', 'terminal', 'scan', 'bold', 'terminal'], ['Newspaper', 'news', 'none', 'soft', 'editorial'], ['Maison', 'maison', 'none', 'soft', 'paper', 'maison']];
   const swatch = (c) => '<button class="sw" data-color="' + c.id + '"><span class="swp" style="background:' + gradCSS(c) + ';color:' + c.ink + '">Aa<i style="background:' + c.acc + '"></i></span><span class="swn">' + esc(c.n) + '</span></button>';
   const group = (g) => '<div class="swg">' + TH.filter((c) => c.g === g).map(swatch).join('') + '</div>';
   function openThemes() {
@@ -359,8 +362,9 @@
         '<p class="hint" style="margin:14px 0 8px">Arrange Home</p><div class="seg"><button class="btn sm" data-org="dock">Grid + dock</button><button class="btn sm" data-org="split">People & Things</button></div>' +
         '<p class="hint" style="margin:14px 0 8px">Names under the icons</p><div class="seg"><button class="btn sm" data-gnames="on">On</button><button class="btn sm" data-gnames="off">Off</button></div>' +
         '<p class="hint" style="margin:8px 0 0">Icons: Home is a grid of icons (hold one for its name), folder tiles preview what\'s inside, an open folder shows big icons. Names: the lists.</p></div>' +
-      '<div class="grp"><p class="mono">Layout</p><div class="seg"><button class="btn sm" data-layout="paper">Paper</button><button class="btn sm" data-layout="shell">SHELL</button></div>' +
-        '<p class="hint" style="margin:8px 0 0">SHELL: everything in JetBrains Mono, a ledger of today on the left, the time stacked thin on the right. Works with any color.</p></div>' +
+      '<div class="grp"><p class="mono">Layout</p><div class="seg3"><button class="btn sm" data-layout="paper">Paper</button><button class="btn sm" data-layout="maison">Maison</button><button class="btn sm" data-layout="shell">SHELL</button></div>' +
+        '<p class="hint" style="margin:8px 0 0">Maison: jere.ing\'s look. A big serif clock and date, small caps labels, app and folder names in serif, square icons. Picks its cream color the first time.</p>' +
+        '<p class="hint" style="margin:6px 0 0">SHELL: everything in JetBrains Mono, a ledger of today on the left, the time stacked thin on the right. Both work with any color.</p></div>' +
       '<div class="grp"><p class="mono">Icons</p><p class="hint" style="margin:0 0 8px">Beside app names on Home (Names view) · Tinted also recolors the icon grid</p><div class="seg3"><button class="btn sm" data-icons="off">Off</button><button class="btn sm" data-icons="color">App colors</button><button class="btn sm" data-icons="tint">Tinted</button></div>' +
         '<p class="hint" style="margin:14px 0 8px">Beside folder names · hold a folder → Icon to pick its own</p><div class="seg3"><button class="btn sm" data-ficons="off">Off</button><button class="btn sm" data-ficons="filled">Filled</button><button class="btn sm" data-ficons="line">Line</button></div></div>' +
       '<div class="grp"><p class="mono">Follow the sun</p><div class="kv"><span class="k" id="sunLine" style="font-size:15px"></span><button class="btn sm" data-thact="auto" id="sunBtn"></button></div><div class="swg" style="margin-top:12px">' + TH.filter((c) => c.g === 'sun').map(swatch).join('') + '</div>' +
