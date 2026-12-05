@@ -9,6 +9,7 @@
           <p id="clock" role="button" aria-label="Time. Hold for settings"></p>
           <p class="mono" id="date" style="margin:0"></p>
         </div>
+        <button id="bnext" data-bnext="1" hidden></button>
         <div class="cols" id="cols">
           <nav class="col" aria-label="People apps"><p class="mono">People</p><div id="colPeople"></div></nav>
           <nav class="col" aria-label="Things apps"><p class="mono">Things</p><div id="colThings"></div></nav>
@@ -30,7 +31,7 @@
   <div id="veil"></div>
 
   <section class="over" id="cal" aria-label="Calendar">
-    <div class="calhead"><h1>Next 7 days</h1><span class="mono" id="calCount"></span></div>
+    <div class="calhead"><h1>Next 7 days</h1><span class="mono" id="calCount"></span><button class="calplus" data-addday="" aria-label="Add event"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--bg)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <div class="days scroll" id="days"></div>
     <button class="fab" id="addEv" aria-label="Add event"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke:var(--onAcc)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </section>
@@ -48,7 +49,7 @@
   </section>
 
   <section class="over" id="now" aria-label="Now">
-    <h1>Now</h1>
+    <div class="nowhead"><h1>Now</h1><span class="mono" id="nowStat"></span></div>
     <div class="nowlist scroll" id="nowlist"></div>
     <div class="dock glass" id="dock"></div>
   </section>

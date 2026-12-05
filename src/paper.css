@@ -378,9 +378,9 @@ h1{margin:0;font-weight:300;font-size:42px;line-height:1.05;letter-spacing:-1.6p
 
 /* icon view (0.9.0): Home is a bare grid of icons, folder tiles preview their icons, an open folder shows big icons */
 #app.gridview .cols{display:flex;flex-direction:column;column-gap:0;margin-top:44px}
-#app.gridview .col>.mono{display:none}
+#app.gridview #cols .col>.mono{display:none}   /* only Home's People/Things headers: Now's message cards are .col too, and need their sender line */
 #app.gridview #colPeople,#app.gridview #colThings{display:grid;grid-template-columns:repeat(4,64px);justify-content:space-between;row-gap:22px}
-#app.gridview .col+.col{margin-top:24px;padding-top:24px;border-top:1px solid rgba(var(--inkRGB),.12)}
+#app.gridview #cols .col+.col{margin-top:24px;padding-top:24px;border-top:1px solid rgba(var(--inkRGB),.12)}
 .gi .fic{width:64px;height:64px;border-radius:18px}
 .gi .fic b{font-size:26px}
 .gi .fil{display:none}
@@ -533,4 +533,117 @@ h1{margin:0;font-weight:300;font-size:42px;line-height:1.05;letter-spacing:-1.6p
   #app.maison #mnav{margin-right:40px;gap:12px;flex-wrap:wrap;row-gap:0}
   #app.maison #mnav button{font-size:9.5px;letter-spacing:1.1px}
   #app.maison #gfree .gi .fic,#app.maison #colPeople .gi .fic,#app.maison #colThings .gi .fic{width:56px;height:56px}
+}
+
+/* unfolded: the panes are narrower than a phone, so icons shrink to keep their gaps (0.15.0) */
+@media (min-width:760px){
+  #gfree{grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch;justify-items:center;column-gap:10px;padding-right:36px}
+  #gfree .gi .fic{width:50px;height:50px;border-radius:15px}
+  #gfree .gi .fic b{font-size:21px}
+  #app.gnames #gfree .gi .fil{width:62px;margin:0;font-size:11px}
+  .fpg{padding:4px 8px 0}
+  .fb .fic{width:52px;height:52px;border-radius:15px}
+  .fb .fic b{font-size:22px}
+  .fb .fil{width:60px;font-size:11px}
+}
+
+/* Big update (0.15.0) */
+#bnext{display:none}
+#app.big #bnext:not([hidden]){display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:44px;padding-right:40px;max-width:100%;flex-shrink:0}
+#bnext i{width:8px;height:8px;border-radius:50%;flex:none}
+#bnext .bt{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bnext .mono{flex:none}
+#app.big .clockrow{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px}
+#app.big #clock{font-size:84px;letter-spacing:-3px}
+#app.big #date{letter-spacing:1px}
+#app.big #gfree{margin-top:12px;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;justify-items:center;align-content:safe end;row-gap:20px;column-gap:6px;padding-right:44px;padding-bottom:176px}
+#app.big #gfree .gi .fic{width:66px;height:66px;border-radius:20px}
+#app.big #gfree .gi .fic b{font-size:27px}
+#app.big #gfree .gi .fil{display:block;font-size:13px;width:100px;margin:0}
+#app.big #rail{top:auto;bottom:calc(var(--bot,16px) + 178px);justify-content:flex-end}
+#app.big #rail button{flex:none;height:21px;min-height:0;max-height:none}
+/* folders: every folder on one screen, search at the thumb */
+#app.big .fsearch{order:2;margin:12px 0 44px;border-radius:999px;min-height:52px}
+#app.big #tiles{order:1}
+.btiles{margin-top:4px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;padding-bottom:8px}
+.btile{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:24px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06);min-width:0;transition:transform .22s var(--ease)}
+.btile:active{transform:scale(.96)}
+.btile .bh{display:flex;align-items:center;gap:8px;min-width:0;font-size:calc(17px * var(--fs,1));font-weight:500;letter-spacing:-.2px}
+.btile .bh>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmini{display:grid;grid-template-columns:repeat(2,44px);gap:8px}
+.bmini .fic{width:44px;height:44px;border-radius:13px;box-shadow:0 0 0 .5px rgba(var(--inkRGB),.12)}
+.bmini .fic b{font-size:18px}
+.bmini .tm.more{width:44px;height:44px;border-radius:13px}
+.bmini.tint img{filter:url(#duo)}
+.bmini.tint .fic{background:rgba(var(--inkRGB),.1)}
+.bempty{grid-column:1/3;height:44px;display:flex;align-items:center;font-size:14px;color:var(--ink2)}
+/* calendar: the week as one list */
+.calplus{display:none}
+#app.big .calplus{display:flex;width:44px;height:44px;border-radius:50%;background:var(--ink);align-items:center;justify-content:center;flex:none;margin-left:auto}
+#app.big #calCount,#app.big #addEv{display:none}
+#app.big .calhead{align-items:center}
+#app.big .days{padding:0 10px 30px}
+.bnextcard{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:2px;padding:14px 18px;border-radius:20px;background:var(--ink);color:var(--bg);margin-bottom:12px}
+.bnextcard .mono{color:rgba(var(--bgRGB),.72);white-space:nowrap}
+.bnextcard .bt{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnextcard .bwhen{grid-column:2;grid-row:1/3;color:var(--bg)}
+.bday{border-top:1px solid var(--line2);padding:8px 0 6px}
+.bdh{display:flex;justify-content:space-between;align-items:center;min-height:30px}
+.badd{min-height:40px;padding-left:16px;font-size:14px;color:var(--ink2)}
+.badd b{color:var(--ink);font-weight:500}
+.bev{width:100%;display:flex;gap:12px;align-items:stretch;padding:6px 0;min-height:44px}
+.bev .t{width:58px;flex:none;font-family:var(--mono);font-size:13px;padding-top:2px;white-space:nowrap}
+.bev i{width:3px;border-radius:2px;flex:none}
+.bev .n{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:1px}
+.bev .nt{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bev .nl{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bev:active,.badd:active,.bnextcard:active{opacity:.6}
+/* now: names, Reply, switches */
+.nowhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#nowStat{margin-right:10px;white-space:nowrap}
+#app.big .bmsg{flex-direction:row;flex-wrap:wrap;align-items:center}
+#app.big .bmsg .msg{flex:1;width:auto;min-width:0}
+#app.big .bmsg .brep{flex:none;margin-right:12px}
+#app.big .bmsg .reply{width:100%;padding:0 12px 12px;margin-top:-4px}
+#app.big .dock{gap:6px;padding:8px}
+#app.big .dk{border-radius:18px;background:rgba(var(--inkRGB),.05)}
+#app.big .dk.on{background:var(--ink)}
+#app.big .dk.on .di,#app.big .dk.on .dl{color:var(--bg)}
+/* search: on the keyboard, best match nearest the thumb */
+#app.big #search .qwrap{order:2;margin-top:12px;border-radius:999px;min-height:56px}
+#app.big #results{order:1;margin-top:0;display:flex;flex-direction:column}
+#app.big #results>:first-child{margin-top:auto}
+#app.big #results .card{flex-shrink:0}
+#app.big .bres{flex-direction:column-reverse}
+#app.big .bres .row{border-top:0;border-bottom:1px solid var(--line)}
+#app.big .bres .row:first-of-type{border-bottom:0}
+.bsug{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-items:center;padding:6px 0 2px}
+.bsug .fic{width:54px;height:54px;border-radius:16px}
+.bsug .fic b{font-size:22px}
+.bsug .fil{width:76px;margin:0;font-size:12px}
+.bsug.tint img{filter:url(#duo)}
+.bchips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 2px}
+.bchip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-family:var(--mono);font-size:12px;letter-spacing:.3px;transition:transform .2s var(--ease)}
+.bchip:active{transform:scale(.94)}
+/* settings */
+.bban{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 12px 12px 16px;border-radius:18px;background:rgba(196,85,31,.14);font-size:14px;line-height:1.35}
+.bban span{flex:1}
+.bban .btn{flex:none}
+.blook{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.blk{min-height:64px;padding:10px 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;transition:transform .2s var(--ease)}
+.blk:active{transform:scale(.96)}
+.blk .bv{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bupd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.btimer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (min-width:760px){
+  #app.big #gfree{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:170px}
+  #app.big #gfree .gi .fic{width:58px;height:58px;border-radius:17px}
+  #app.big #gfree .gi .fil{width:78px;font-size:12px}
+  #app.big #clock{font-size:64px}
+  .btiles{gap:10px}
+  .btile{padding:12px}
+  .bmini{grid-template-columns:repeat(2,40px);gap:6px}
+  .bmini .fic,.bmini .tm.more{width:40px;height:40px;border-radius:12px}
+  .bnextcard{grid-template-columns:minmax(0,1fr)}
+  .bnextcard .bwhen{grid-column:1;grid-row:auto}
 }

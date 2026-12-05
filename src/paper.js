@@ -8,7 +8,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const J = (s, d) => { try { const v = typeof s === 'string' ? JSON.parse(s) : s; return v == null ? d : v; } catch (e) { return d; } };
   const call = (fn, ...a) => { try { return N[fn](...a); } catch (e) { console.warn('PaperNative.' + fn, e); return null; } };
-  const PAGE_VERSION = '0.14.0';
+  const PAGE_VERSION = '0.15.0';
 
   // ------------------------------------------------------------------ saved state
   const KEY = 'paper.v1';
@@ -158,7 +158,7 @@
     const b = Math.max(0, Math.min(1, Math.max(tS, tN, wide() ? 0 : -Math.min(hx, 0))));
     stage.style.transform = b ? 'scale(' + (1 - 0.06 * b) + ')' : '';
     stage.style.filter = b > 0.01 ? 'blur(' + (b * 16).toFixed(1) + 'px)' : '';
-    veil.style.opacity = String(0.5 * b);
+    veil.style.opacity = String((S.theme.layout === 'big' ? 0.97 : 0.5) * b);   // Big update: overlays sit on a plain ground, no blurred Home behind
     // page dots: which page, and fade them away under overlays
     const near = Math.round(Math.max(-1, Math.min(1, hx)));
     dotsEl.querySelectorAll('[data-dot]').forEach((d) => d.classList.toggle('on', +d.dataset.dot === near));
@@ -598,9 +598,10 @@
   let railLetter = '', railPinned = false;
   const railPop = $('#railPop');
   function railLetterAt(y) {
-    const r = $('#rail').getBoundingClientRect();
-    const i = Math.max(0, Math.min(25, Math.floor((y - r.top) / (r.height / 26))));
-    return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i];
+    // the nearest letter shown (Big update shows only letters that have apps)
+    let best = 'A', bd = Infinity;
+    document.querySelectorAll('#rail button').forEach((b) => { const r = b.getBoundingClientRect(), dd = Math.abs(y - (r.top + r.height / 2)); if (dd < bd) { bd = dd; best = b.dataset.letter; } });
+    return best;
   }
   function railStart(y) { railPinned = false; railShow(railLetterAt(y), y); }
   function railMove(y, x) {
@@ -646,7 +647,9 @@
     else $('#clock').textContent = hm(d);
     $('#clock').setAttribute('aria-label', hm(d) + '. Hold for settings');
     if (S.theme.layout === 'maison') $('#date').innerHTML = maisonDate(d);
+    else if (S.theme.layout === 'big') $('#date').textContent = bigStatus(d);
     else $('#date').textContent = DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()];
+    renderNext();
   }
   function appBtn(h, where) {
     const ok = h.key && byKey.has(h.key);
@@ -686,7 +689,7 @@
       }).join('');
     }
     const have = new Set(APPS.map((a) => initial(a.label)));
-    $('#rail').innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) =>
+    $('#rail').innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((L) => !isBig() || have.has(L)).map((L) =>
       '<button data-letter="' + L + '" class="' + (have.has(L) ? '' : 'off') + '" aria-label="Apps starting with ' + L + '">' + L + '</button>').join('');
   }
   const initial = (s) => { const c = String(s).trim().charAt(0).toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#'; };
@@ -706,6 +709,7 @@
       box.innerHTML = '<section class="glass card ask"><span>Paper reads your Google Calendar from the phone. Allow calendar access once.</span><button class="btn solid" id="allowCal">Allow calendar</button></section>';
       return;
     }
+    if (isBig()) { box.innerHTML = bigCal(); renderNext(); return; }
     const today = dayStart(new Date());
     const out = [], free = [];
     for (let i = 0; i < 7; i++) {
@@ -752,6 +756,7 @@
         '<p class="hint">Nothing matches.</p>';
       return;
     }
+    if (isBig()) { FSEC.n = 0; $('#fsecdots').innerHTML = ''; box.className = 'btiles scroll'; box.innerHTML = bigFolders(list); return; }
     box.className = 'tiles scroll';
     if (S.theme.view === 'grid') {
       // icon view (0.11.0, R3): a card per folder, its apps right there, 4 big icons a page, most used first; swipe a card for its next page
@@ -903,6 +908,12 @@
     ['SHELL layout', 'Look', () => setLayout('shell')],
     ['Fun stuff', 'Hidden', () => openFun()],
     ['Themes', 'Hidden', () => openThemes()],
+    ['Big update layout', 'Look', () => setLayout('big')],
+    ['Show next up', 'Look', () => { setTheme({ bnext: true }); renderHome(); }],
+    ['Hide next up', 'Look', () => { setTheme({ bnext: false }); renderHome(); }],
+    ['Timer', 'Phone', () => timerSheet()],
+    ['Torch', 'Phone', () => bigSwitch('torch')],
+    ['Silent', 'Phone', () => bigSwitch('silent')],
     ['Phone notifications', 'Phone', () => call('shade')],
     ['Phone settings', 'Phone', () => call('settings', '')]
   ];
@@ -910,6 +921,7 @@
     const q = $('#q').value.trim(), ql = low(q);
     const out = [];
     if (!ql) return out;
+    const tr = timerResult(ql); if (tr) out.push(tr);
     COMMANDS.forEach(([n, w, f]) => { if (low(n).startsWith(ql) || low(n).split(' ').some((x) => x.startsWith(ql) && ql.length > 2)) out.push({ n, w, f, cmd: n }); });
     APPS.filter((a) => low(a.label).split(/[\s.\-]+/).some((x) => x.startsWith(ql)) || low(a.label).startsWith(ql))
       .forEach((a) => out.push({ n: a.label, w: whereIs(a.key), f: () => open(a.key, a.label), key: a.key }));
@@ -951,6 +963,7 @@
   function renderResults() {
     RES = results();
     const box = $('#results');
+    if (!$('#q').value.trim() && isBig()) { box.innerHTML = bigSearchEmpty(); box.scrollTop = box.scrollHeight; return; }
     if (!$('#q').value.trim()) {
       const sug = suggested();
       const rec = (S.recent || []).slice(0, 4);
@@ -959,8 +972,9 @@
         '<p class="hint">Apps, folders, or commands like “jere mode” and “update”. Swipe up to go back.</p>';
       return;
     }
-    box.innerHTML = RES.length ? '<section class="glass card">' + RES.map((r, i) => '<button class="row' + (i === 0 ? ' best' : '') + '" data-res="' + i + '"><span class="rl">' + rowIcon(r) + '<span class="l">' + esc(r.n) + '</span></span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' :
+    box.innerHTML = RES.length ? '<section class="glass card' + (isBig() ? ' bres' : '') + '">' + RES.map((r, i) => '<button class="row' + (i === 0 ? ' best' : '') + '" data-res="' + i + '"><span class="rl">' + rowIcon(r) + '<span class="l">' + esc(r.n) + '</span></span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' :
       '<p class="hint">Nothing matches.</p>';
+    if (isBig()) box.scrollTop = box.scrollHeight;
   }
   function remember(r) {
     if (r.q !== undefined) return;
@@ -1025,7 +1039,11 @@
     return pos;
   }
   function renderNow() {
+    // don't wipe a reply being typed
+    const ae = document.activeElement;
+    if (replyOpen && ae && ae.closest && ae.closest('#now form')) return;
     loadNow();
+    $('#nowStat').textContent = isBig() ? [wxShort(), batteryPct()].filter(Boolean).join(' · ') : '';
     const parts = [];
     const ev = nextEvent();
     if (ev) {
@@ -1048,14 +1066,19 @@
       msgs.forEach((n) => {
         const app = APPS.find((a) => a.pkg === n.pkg);
         // tap to open, swipe right to clear
-        parts.push('<section class="glass card ncard" data-nid="' + esc(n.id) + '"><button class="col msg" data-notif="' + esc(n.id) + '" aria-label="Open. Swipe right to clear.">' +
-          '<span class="mono">' + esc((n.person || n.title || '') + (app ? ' · ' + app.label : '') + ' · ' + agoText(n.time)) + '</span><span class="mt">' + esc(n.text) + '</span></button></section>');
+        const big = isBig(), rOpen = big && replyOpen === n.id;
+        parts.push('<section class="glass card ncard' + (big ? ' bmsg' : '') + '" data-nid="' + esc(n.id) + '"><button class="col msg" data-notif="' + esc(n.id) + '" aria-label="Open. Swipe right to clear.">' +
+          '<span class="mono">' + esc((n.person || n.title || '') + (app ? ' · ' + app.label : '') + ' · ' + agoText(n.time)) + '</span><span class="mt">' + esc(n.text) + '</span></button>' +
+          (big && !rOpen ? '<button class="btn sm brep" data-reply="' + esc(n.id) + '">Reply</button>' : '') +
+          (rOpen ? '<form class="reply" data-send="' + esc(n.id) + '"><input type="text" placeholder="Reply to ' + esc(n.person || n.title || '') + '" enterkeyhint="send" aria-label="Reply"><button class="btn sm solid">Send</button></form>' : '') + '</section>');
       });
       if (!msgs.length && !(MEDIA && MEDIA.title) && !ev) parts.push('<section class="glass card"><span class="tx">Nothing waiting. Nothing playing.</span></section>');
     }
     $('#nowlist').innerHTML = parts.join('');
-    $('#dock').innerHTML = DOCK.map(([k, label, icon]) =>
-      '<button class="dk" data-dock="' + k + '"' + (k === 'settings' ? ' data-hold="paper-settings"' : '') + '><span class="di">' + icon + '</span><span class="dl">' + label + '</span></button>').join('');
+    const on = { torch: !!S.torch, silent: !!S.dnd };
+    $('#dock').innerHTML = (isBig() ? BIGDOCK : DOCK).map(([k, label, icon]) =>
+      '<button class="dk' + (on[k] ? ' on' : '') + '" data-dock="' + k + '"' + (k === 'settings' ? ' data-hold="paper-settings"' : '') + (k in on ? ' aria-pressed="' + on[k] + '"' : '') + '><span class="di">' + icon + '</span><span class="dl">' + label + '</span></button>').join('');
+    const ri = $('#now form input'); if (ri) setTimeout(() => ri.focus(), 60);
   }
   const DI = (d) => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
   const DOCK = [
@@ -1066,6 +1089,7 @@
     ['contacts', 'Contacts', DI('M12 12a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7 M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5')]
   ];
   function dock(k) {
+    if (bigSwitch(k)) return;
     if (k === 'camera') { if (!call('camera')) openFirst(['Camera']); return; }
     if (k === 'gallery') return openFirst(['Gallery', 'Google Photos', 'Photos']);
     if (k === 'clock') return openFirst(['Clock']);
@@ -1208,6 +1232,7 @@
   // ------------------------------------------------------------------ settings + updates
   let UPD = { page: '', app: '', avail: null };
   function openSettings() {
+    if (isBig()) return openSettingsBig();
     const info = J(call('updateInfo'), {});
     const p = J(call('perms'), {});
     const perm = (k, label, name) => '<div class="kv"><span class="k">' + label + '</span>' + (p[k] ? '<span class="v">On</span>' : '<button class="btn sm" data-perm="' + name + '">Turn on</button>') + '</div>';
@@ -1291,6 +1316,10 @@
     if (d.perm) { call('askPerm', d.perm); return; }
     if (d.notif) { call('notifOpen', d.notif); return; }
     if (d.reply) { replyOpen = d.reply; renderNow(); return; }
+    if (d.bnext) { setOver(''); goPage(-1); return; }
+    if (d.addday !== undefined) { addEventOn(d.addday); return; }
+    if (d.timer) { startTimer(+d.timer); return; }
+    if (d.cmd) { runCmd(d.cmd); return; }
     if (d.clear) { call('notifDismiss', d.clear); setTimeout(renderNow, 200); return; }
     if (d.mode !== undefined) { setMode(d.mode === '1'); return; }
     if (d.dock) return dock(d.dock);
@@ -1349,6 +1378,9 @@
     if (a === 'reseed') { seedFolders(); save(); renderFolders(); toast('Folders re-sorted'); return; }
     if (a === 'edithome') { openHomeEditor(); return; }
     if (a === 'check') { checkUpdates(); return; }
+    if (a === 'themes') { openThemes(); return; }
+    if (a === 'gnames') { setTheme({ view: 'grid', gnames: !S.theme.gnames }); openSettings(); return; }
+    if (a === 'bnext') { setTheme({ bnext: S.theme.bnext === false }); renderHome(); openSettings(); return; }
     if (a === 'install') { UPD.app = 'Starting download…'; paintUpd(); call('installUpdate'); return; }
     if (a === 'resetpage') { call('resetPage'); return; }
   }

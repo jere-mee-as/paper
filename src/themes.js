@@ -346,7 +346,7 @@
     st.setProperty('--fs', String(FS[f[0]] || 1));
     document.documentElement.dataset.font = f[0];
   }
-  function setTheme(patch) { const wxOnly = Object.keys(patch).every((k) => k === 'wx'); Object.assign(S.theme, patch); save(); if (!wxOnly) applyTheme(true); applyWeather(); if ('view' in patch || 'gnames' in patch || 'org' in patch || 'layout' in patch || 'icons' in patch || 'ficons' in patch || 'font' in patch) { renderHome(); renderFolders(); } markThemes(); haptic('tick'); }
+  function setTheme(patch) { const wxOnly = Object.keys(patch).every((k) => k === 'wx'); Object.assign(S.theme, patch); save(); if (!wxOnly) applyTheme(true); applyWeather(); if ('view' in patch || 'gnames' in patch || 'org' in patch || 'layout' in patch || 'icons' in patch || 'ficons' in patch || 'font' in patch) { renderHome(); renderFolders(); } if ('layout' in patch) { renderCal(); renderNow(); paint(); } markThemes(); haptic('tick'); }
   function sunTick() { if (S.theme.auto && sunPhase(Date.now()) !== lastPhase) { applyTheme(true); markThemes(); } if (S.theme.wx === 'real') applyWeather(); }
 
   // ---- the Themes folder
@@ -362,7 +362,8 @@
         '<p class="hint" style="margin:14px 0 8px">Arrange Home</p><div class="seg"><button class="btn sm" data-org="dock">Grid + dock</button><button class="btn sm" data-org="split">People & Things</button></div>' +
         '<p class="hint" style="margin:14px 0 8px">Names under the icons</p><div class="seg"><button class="btn sm" data-gnames="on">On</button><button class="btn sm" data-gnames="off">Off</button></div>' +
         '<p class="hint" style="margin:8px 0 0">Icons: Home is a grid of icons (hold one for its name), folder tiles preview what\'s inside, an open folder shows big icons. Names: the lists.</p></div>' +
-      '<div class="grp"><p class="mono">Layout</p><div class="seg3"><button class="btn sm" data-layout="paper">Paper</button><button class="btn sm" data-layout="maison">Maison</button><button class="btn sm" data-layout="shell">SHELL</button></div>' +
+      '<div class="grp"><p class="mono">Layout</p><div class="seg"><button class="btn sm" data-layout="paper">Paper</button><button class="btn sm" data-layout="big">Big update</button><button class="btn sm" data-layout="maison">Maison</button><button class="btn sm" data-layout="shell">SHELL</button></div>' +
+        '<p class="hint" style="margin:8px 0 0">Big update: app names under a 3-column grid at your thumb, the next thing under the date, every folder on one screen, the week as one list, Now with names, Reply and switches, search right on the keyboard.</p>' +
         '<p class="hint" style="margin:8px 0 0">Maison: jere.ing\'s look. A big serif clock and date, small caps labels, app and folder names in serif, square icons. Picks its cream color the first time.</p>' +
         '<p class="hint" style="margin:6px 0 0">SHELL: everything in JetBrains Mono, a ledger of today on the left, the time stacked thin on the right. Both work with any color.</p></div>' +
       '<div class="grp"><p class="mono">Icons</p><p class="hint" style="margin:0 0 8px">Beside app names on Home (Names view) · Tinted also recolors the icon grid</p><div class="seg3"><button class="btn sm" data-icons="off">Off</button><button class="btn sm" data-icons="color">App colors</button><button class="btn sm" data-icons="tint">Tinted</button></div>' +

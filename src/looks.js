@@ -65,6 +65,8 @@
     const patch = { layout: l };
     if (l === 'maison' && S.theme.color === 'paper' && !S.theme.auto) patch.color = 'maison';
     if (l !== 'maison' && S.theme.color === 'maison') patch.color = 'paper';
+    // Big update arranges Home as the labelled icon grid with the dock
+    if (l === 'big') Object.assign(patch, { view: 'grid', org: 'dock', gnames: true });
     setTheme(patch); renderHome();
   }
   // Maison (jere.ing's front door): a top row of page links, a serif clock, the date as a headline.
@@ -88,6 +90,7 @@
     const on = S.theme.layout === 'shell';
     $('#app').classList.toggle('ledger', on);
     $('#app').classList.toggle('maison', S.theme.layout === 'maison');
+    $('#app').classList.toggle('big', S.theme.layout === 'big');
     if (on && !document.getElementById('font-ledgerclock')) {
       const l = document.createElement('link'); l.id = 'font-ledgerclock'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@100&display=swap'; document.head.appendChild(l);
@@ -124,4 +127,140 @@
   function setFolderIcon(patch) {
     const f = S.folders[ficonFolder]; if (!f) return;
     f.icon = Object.assign({}, folderIconOf(f), patch); save(); renderFolders(); markFolderIcon(); haptic('tick');
+  }
+
+  // ------------------------------------------------------------------ Big update (0.15.0)
+  // A labelled 3-column grid at the thumb with the next thing under the date, all folders on one screen,
+  // the week as one list, Now with names, Reply and switches, search that sits on the keyboard.
+  const isBig = () => S.theme.layout === 'big';
+  function batteryPct() { const b = J(call('battery'), {}); return b && b.pct != null ? b.pct + '%' + (b.charging ? ' charging' : '') : ''; }
+  function wxShort() { const L = S.theme.live; return S.theme.wx === 'real' && L && L.code >= 0 ? (L.temp != null ? L.temp + '° ' : '') + String(WX_TEXT[L.code] || '').toLowerCase() : ''; }
+  function bigStatus(d) { return [DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()], wxShort(), batteryPct()].filter(Boolean).join(' · '); }
+  function whenShort(e) {
+    const s = new Date(e.start), dd = Math.round((dayStart(s) - dayStart(new Date())) / 864e5);
+    const day = dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : DN[s.getDay()];
+    return day + ' ' + (e.allDay ? 'all day' : hm(s));
+  }
+  function inText(ms) {
+    const m = Math.round(ms / 6e4);
+    if (m < 1) return 'now'; if (m < 60) return 'in ' + m + ' min';
+    const h = Math.round(m / 60); if (h < 36) return 'in ' + h + ' h';
+    return 'in ' + Math.round(h / 24) + ' days';
+  }
+  function renderNext() {
+    const bn = $('#bnext');
+    const ev = isBig() && S.theme.bnext !== false ? nextEvent() : null;
+    const soon = ev && ev.start - Date.now() < 7 * 864e5;
+    bn.hidden = !soon;
+    if (soon) {
+      bn.innerHTML = '<i style="background:' + esc(ev.color || 'var(--acc)') + '"></i><span class="bt">' + esc(ev.title || '(No title)') + '</span><span class="mono">' + esc(ev.start <= Date.now() ? 'Now · until ' + hm(new Date(ev.end)) : whenShort(ev)) + '</span>';
+      bn.setAttribute('aria-label', 'Next: ' + (ev.title || '') + ', ' + whenShort(ev) + '. Open the calendar');
+    }
+  }
+  // folders: your order, with the private ones (Finance, Dating) last
+  const PRIVATE = /^(finance|dating)$/i;
+  function bigFolderOrder(list) { return list.map((f, i) => [f, i]).sort((a, b) => (PRIVATE.test(a[0].name) - PRIVATE.test(b[0].name)) || (a[1] - b[1])); }
+  function bigFolders(list) {
+    const tint = S.theme.icons === 'tint' ? ' tint' : '';
+    return bigFolderOrder(list).map(([f, i]) => {
+      const apps = byUse(f.keys.map((k) => byKey.get(k)).filter(Boolean));
+      const show = apps.slice(0, apps.length > 4 ? 3 : 4), more = apps.length - show.length;
+      return '<button class="btile" data-tile="' + i + '" data-label="' + esc(f.name) + '" data-hold="' + (f.auto ? '' : 'folder:' + i) + '">' +
+        '<span class="bh">' + folderIcon(f, 18) + '<span>' + esc(f.name) + '</span></span>' +
+        '<span class="bmini' + tint + '">' + (apps.length ? show.map((a) => appIcon(a)).join('') + (more > 0 ? '<span class="tm more">+' + more + '</span>' : '') : '<span class="bempty">Empty</span>') + '</span></button>';
+    }).join('');
+  }
+  function bigCal() {
+    const today = dayStart(new Date()), out = [], nx = nextEvent();
+    if (nx) out.push('<button class="bnextcard" data-ev="' + esc(nx.id) + '"><span class="mono">' + esc(nx.start <= Date.now() ? 'Now · until ' + hm(new Date(nx.end)) : 'Next · ' + inText(nx.start - Date.now())) + '</span>' +
+      '<span class="bt">' + esc(nx.title || '(No title)') + '</span><span class="mono bwhen">' + esc(whenShort(nx)) + '</span></button>');
+    for (let i = 0; i < 7; i++) {
+      const d0 = today + i * 864e5, d1 = d0 + 864e5, d = new Date(d0);
+      const evs = EVENTS.filter((e) => e.start < d1 && e.end > d0 && (!e.allDay || e.start >= d0 || i === 0));
+      const label = (i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '') + DN[d.getDay()] + ' ' + d.getDate();
+      out.push('<div class="bday"><div class="bdh"><span class="mono">' + label + '</span>' + (evs.length ? '' : '<button class="badd" data-addday="' + d0 + '">Free · <b>Add</b></button>') + '</div>' +
+        evs.map((e) => {
+          const t = e.allDay ? 'All day' : (e.start < d0 ? '…' : hm(new Date(e.start)));
+          return '<button class="bev" data-ev="' + esc(e.id) + '"><span class="t">' + t + '</span><i style="background:' + esc(e.color || 'var(--line2)') + '"></i><span class="n"><span class="nt">' + esc(e.title || '(No title)') + '</span>' +
+            (e.loc ? '<span class="nl">' + esc(e.loc) + '</span>' : '') + '</span></button>';
+        }).join('') + '</div>');
+    }
+    return out.join('');
+  }
+  function addEventOn(day) {
+    let s;
+    if (day) { s = new Date(+day); s.setHours(9, 0, 0, 0); }
+    if (!s || s.getTime() < Date.now()) { s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); }
+    call('newEvent', '', s.getTime(), s.getTime() + 36e5, false);
+  }
+  // Now: switches instead of app shortcuts
+  const BIGDOCK = [
+    ['torch', 'Torch', DI('M9 3h6v4l-2 3v11h-2V10L9 7z')],
+    ['silent', 'Silent', DI('M18 9a6 6 0 0 0-10.6-3.9 M6 9c0 6-3 8-3 8h13 M10.5 20a1.8 1.8 0 0 0 3 0 M4 4l16 16')],
+    ['timer', 'Timer', DI('M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16 M12 9v4l2.5 1.5 M9.5 2.5h5')],
+    ['camera', 'Camera', DI('M4 8h3l2-3h6l2 3h3v11H4z M8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0')],
+    ['settings', 'Settings', DI('M4 8h10 M18 8h2 M4 16h2 M10 16h10 M14 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M6 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0')]
+  ];
+  function bigSwitch(k) {
+    if (k === 'torch') { const on = !S.torch; if (call('torch', on)) { S.torch = on; save(); haptic('tap'); renderNow(); } else toast('Couldn’t reach the torch'); return true; }
+    if (k === 'silent') {
+      const p = J(call('perms'), {});
+      if (!p.dnd) { toast('Allow Do Not Disturb for Paper first'); call('askPerm', 'dnd'); return true; }
+      const on = !S.dnd; if (call('setDnd', on)) { S.dnd = on; save(); haptic('tap'); toast(on ? 'Silent on' : 'Silent off'); renderNow(); } return true;
+    }
+    if (k === 'timer') { timerSheet(); return true; }
+    return false;
+  }
+  function timerSheet() {
+    sheetKind = 'timer';
+    openSheet('<h2>Timer</h2><div class="btimer">' + [1, 3, 5, 10, 15, 20, 25, 30, 45, 60].map((m) => '<button class="btn" data-timer="' + m * 60 + '">' + m + ' min</button>').join('') + '</div>' +
+      '<p class="hint">Or type “timer 12” in search.</p>');
+  }
+  function startTimer(sec) {
+    closeSheet();
+    const label = sec % 3600 === 0 ? sec / 3600 + ' h' : sec % 60 === 0 ? sec / 60 + ' min' : sec + ' s';
+    toast(call('timer', sec, 'Paper') ? 'Timer · ' + label : 'No clock app took the timer');
+  }
+  function timerResult(ql) {
+    const m = ql.match(/^timer\s*(\d+)\s*(s|sec|secs|seconds|m|min|mins|minutes|h|hr|hrs|hours)?$/);
+    if (!m) return null;
+    const n = +m[1], u = (m[2] || 'm').charAt(0); if (!n) return null;
+    const sec = u === 's' ? n : u === 'h' ? n * 3600 : n * 60;
+    return { n: 'Timer · ' + n + (u === 's' ? ' s' : u === 'h' ? ' h' : ' min'), w: 'Clock', f: () => startTimer(sec) };
+  }
+  // search: the empty state, built to sit just above the keyboard
+  function bigSearchEmpty() {
+    const sug = suggested(), rec = (S.recent || []).slice(0, 3);
+    const chips = ['Timer', 'Torch', S.theme.gnames ? 'Hide names' : 'Show names', S.jere ? 'Plain mode' : 'Jere mode', 'Themes', 'Fun stuff'];
+    return (rec.length ? '<section class="glass card"><span class="mono">Recent</span>' + rec.map((r, i) => '<button class="row" data-recent="' + i + '"><span class="rl">' + rowIcon(r) + '<span class="l">' + esc(r.n) + '</span></span><span class="r mono">' + esc(r.w) + '</span></button>').join('') + '</section>' : '') +
+      (sug.length ? '<section class="glass card"><span class="mono">Suggested</span><div class="bsug' + (S.theme.icons === 'tint' ? ' tint' : '') + '">' + sug.map((a) => '<button class="fi" data-open="' + esc(a.key) + '" data-label="' + esc(a.label) + '">' + appIcon(a) + '<span class="fil">' + esc(shortName(a.label)) + '</span></button>').join('') + '</div></section>' : '') +
+      '<section class="glass card"><span class="mono">Try</span><div class="bchips">' + chips.map((c) => '<button class="bchip" data-cmd="' + esc(c) + '">' + esc(c.toLowerCase()) + '</button>').join('') + '</div></section>';
+  }
+  function runCmd(name) {
+    const c = COMMANDS.find((x) => x[0] === name); if (!c) return;
+    remember({ n: c[0], w: c[1], cmd: c[0] }); setOver(''); $('#q').value = ''; setTimeout(c[2], 60);
+  }
+  // settings: what needs you first, then the look, then the rest; updates are one line
+  function openSettingsBig() {
+    const info = J(call('updateInfo'), {}), p = J(call('perms'), {});
+    const MISS = [['notif', 'notif', 'Notifications are off, so Now can’t show messages or music.'], ['calendar', 'calendar', 'Calendar is off, so the calendar and next-up are empty.'], ['isHome', 'home', 'Paper isn’t your home app yet.']];
+    const miss = MISS.find(([k]) => !p[k]);
+    const perm = (k, label, name) => '<div class="kv"><span class="k">' + label + '</span>' + (p[k] ? '<span class="v">On</span>' : '<button class="btn sm" data-perm="' + name + '">Turn on</button>') + '</div>';
+    const tile = (k, v, act) => '<button class="blk" data-act="' + act + '"><span class="mono">' + k + '</span><span class="bv">' + esc(v) + '</span></button>';
+    const LAYN = { paper: 'Paper', big: 'Big update', maison: 'Maison', shell: 'SHELL' };
+    const status = [UPD.page, UPD.app].filter(Boolean).join(' · ');
+    sheetKind = 'settings';
+    openSheet('<h2>Settings</h2>' +
+      (miss ? '<div class="bban"><span>' + miss[2] + '</span><button class="btn sm solid" data-perm="' + miss[1] + '">Turn on</button></div>' : '') +
+      '<div class="grp"><p class="mono">Look</p><div class="blook">' +
+        tile('Theme', (themeColor() || {}).n || 'Paper', 'themes') + tile('Layout', LAYN[S.theme.layout] || 'Paper', 'themes') +
+        tile('App names', S.theme.gnames ? 'On' : 'Off', 'gnames') + tile('Next up', S.theme.bnext === false ? 'Off' : 'On', 'bnext') + '</div></div>' +
+      '<div class="grp"><p class="mono">Home and folders</p>' +
+        '<button class="pick" data-act="edithome">Edit home apps<span class="mono">›</span></button><button class="pick" data-act="newfold">New folder<span class="mono">›</span></button><button class="pick" data-act="reseed">Re-sort folders<span class="mono">›</span></button></div>' +
+      '<div class="grp"><p class="mono">Mode</p><div class="seg"><button class="btn' + (S.jere ? ' on' : '') + '" data-mode="1">Jere mode</button><button class="btn' + (S.jere ? '' : ' on') + '" data-mode="0">Plain</button></div></div>' +
+      '<div class="grp"><p class="mono">Access</p>' + perm('isHome', 'Home app', 'home') + perm('calendar', 'Calendar', 'calendar') + perm('notif', 'Notifications', 'notif') + perm('dnd', 'Do Not Disturb', 'dnd') + '</div>' +
+      '<div class="grp"><div class="bupd"><span class="mono">Page ' + esc(PAGE_VERSION) + (info.onLive ? ' (GitHub)' : '') + ' · app ' + esc(info.app || call('version') || '?') + '</span><button class="btn sm" data-act="check">Check</button></div>' +
+        (UPD.avail || info.onLive ? '<div class="btnrow">' + (UPD.avail ? '<button class="btn sm solid" data-act="install">Install app ' + esc(UPD.avail) + '</button>' : '') + (info.onLive ? '<button class="btn sm" data-act="resetpage">Use the built-in page</button>' : '') + '</div>' : '') +
+        '<p class="status" id="updStatus">' + esc(status) + '</p></div>' +
+      '<div class="grp"><p class="mono">Gestures</p><p class="hint" style="margin-top:0">Swipe right: calendar. Swipe left: folders. Swipe down: search. Swipe up: Now. Tap the next-up line for the calendar. Hold an app or a folder for options; hold the clock for this sheet.</p></div>');
   }
