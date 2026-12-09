@@ -257,6 +257,7 @@
         tile('App names', S.theme.gnames ? 'On' : 'Off', 'gnames') + tile('Next up', S.theme.bnext === false ? 'Off' : 'On', 'bnext') + '</div></div>' +
       '<div class="grp"><p class="mono">Home and folders</p>' +
         '<button class="pick" data-act="edithome">Edit home apps<span class="mono">›</span></button><button class="pick" data-act="newfold">New folder<span class="mono">›</span></button><button class="pick" data-act="reseed">Re-sort folders<span class="mono">›</span></button></div>' +
+      '<div class="grp"><p class="mono">Glitchy?</p><button class="pick" data-act="restart">Restart Paper<span class="mono">↻</span></button><p class="hint" style="margin-top:6px">Reloads Paper and its icons. Settings, layout and folders stay.</p></div>' +
       '<div class="grp"><p class="mono">Mode</p><div class="seg"><button class="btn' + (S.jere ? ' on' : '') + '" data-mode="1">Jere mode</button><button class="btn' + (S.jere ? '' : ' on') + '" data-mode="0">Plain</button></div></div>' +
       '<div class="grp"><p class="mono">Access</p>' + perm('isHome', 'Home app', 'home') + perm('calendar', 'Calendar', 'calendar') + perm('notif', 'Notifications', 'notif') + perm('dnd', 'Do Not Disturb', 'dnd') + '</div>' +
       '<div class="grp"><div class="bupd"><span class="mono">Page ' + esc(PAGE_VERSION) + (info.onLive ? ' (GitHub)' : '') + ' · app ' + esc(info.app || call('version') || '?') + '</span><button class="btn sm" data-act="check">Check</button></div>' +

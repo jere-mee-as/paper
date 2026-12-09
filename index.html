@@ -817,7 +817,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const J = (s, d) => { try { const v = typeof s === 'string' ? JSON.parse(s) : s; return v == null ? d : v; } catch (e) { return d; } };
   const call = (fn, ...a) => { try { return N[fn](...a); } catch (e) { console.warn('PaperNative.' + fn, e); return null; } };
-  const PAGE_VERSION = '0.15.0';
+  const PAGE_VERSION = '0.15.1';
 
   // ------------------------------------------------------------------ saved state
   const KEY = 'paper.v1';
@@ -894,7 +894,9 @@ if (!window.PaperNative) window.PaperNative = (function () {
 
   // ------------------------------------------------------------------ helpers
   // An app's real icon (served by the APK at /icon/…, unmasked, shaped here). Its first letter shows until it loads, or if it can't.
-  const appIcon = (a) => '<span class="fic"><b>' + esc((a.label || '?').trim().charAt(0).toUpperCase()) + '</b>' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>';
+  // ?r= changes on every start, so a restart asks the APK for each icon again instead of reusing the WebView's copy.
+  const ICON_RUN = Date.now().toString(36);
+  const appIcon = (a) => '<span class="fic"><b>' + esc((a.label || '?').trim().charAt(0).toUpperCase()) + '</b>' + (a.icon ? '<img src="' + esc(a.icon.charAt(0) === '/' ? a.icon + '?r=' + ICON_RUN : a.icon) + '" alt=" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>';
   let toastT = 0;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600); }
   const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -2059,6 +2061,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
       '<p class="status" id="updStatus">' + esc([UPD.page, UPD.app].filter(Boolean).join(' · ')) + '</p>' +
       '<p class="hint" style="margin-top:4px">Page updates come straight from GitHub (main/index.html) and apply in a second. App updates download the newest release and hand it to Android to install.</p></div>' +
       '<div class="grp"><p class="mono">Layout</p><div class="btnrow" style="margin-top:0"><button class="btn" data-act="edithome">Edit home apps</button><button class="btn" data-act="newfold">New folder</button><button class="btn" data-act="reseed">Re-sort folders</button></div></div>' +
+      '<div class="grp"><p class="mono">Restart</p><button class="btn solid" data-act="restart">Restart Paper</button><p class="hint" style="margin-top:8px">Reloads Paper and its icons, for when something looks glitched. Your settings, layout and folders stay.</p></div>' +
       '<div class="grp"><p class="mono">Access</p>' + perm('isHome', 'Home app', 'home') + perm('calendar', 'Calendar', 'calendar') + perm('notif', 'Notifications (messages, music)', 'notif') + perm('dnd', 'Do Not Disturb', 'dnd') + '</div>' +
       '<div class="grp"><p class="mono">Gestures</p><p class="hint" style="margin-top:0">Swipe right: calendar. Swipe left: folders. Drag along the dots at the bottom to scrub. Swipe down: search (from the very top: the phone’s notifications). Swipe up: Now. Hold an app or a folder for options. Hold the clock, or Settings on Now, for this sheet.</p></div>' +
       '<p class="mono" style="margin:22px 0 0">Paper · github.com/jere-mee-as/paper</p>');
@@ -2192,6 +2195,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
     if (a === 'bnext') { setTheme({ bnext: S.theme.bnext === false }); renderHome(); openSettings(); return; }
     if (a === 'install') { UPD.app = 'Starting download…'; paintUpd(); call('installUpdate'); return; }
     if (a === 'resetpage') { call('resetPage'); return; }
+    if (a === 'restart') { closeSheet(); setTimeout(restartPaper, 180); return; }
   }
 
   // search input
@@ -3213,6 +3217,7 @@ if (!window.PaperNative) window.PaperNative = (function () {
         tile('App names', S.theme.gnames ? 'On' : 'Off', 'gnames') + tile('Next up', S.theme.bnext === false ? 'Off' : 'On', 'bnext') + '</div></div>' +
       '<div class="grp"><p class="mono">Home and folders</p>' +
         '<button class="pick" data-act="edithome">Edit home apps<span class="mono">›</span></button><button class="pick" data-act="newfold">New folder<span class="mono">›</span></button><button class="pick" data-act="reseed">Re-sort folders<span class="mono">›</span></button></div>' +
+      '<div class="grp"><p class="mono">Glitchy?</p><button class="pick" data-act="restart">Restart Paper<span class="mono">↻</span></button><p class="hint" style="margin-top:6px">Reloads Paper and its icons. Settings, layout and folders stay.</p></div>' +
       '<div class="grp"><p class="mono">Mode</p><div class="seg"><button class="btn' + (S.jere ? ' on' : '') + '" data-mode="1">Jere mode</button><button class="btn' + (S.jere ? '' : ' on') + '" data-mode="0">Plain</button></div></div>' +
       '<div class="grp"><p class="mono">Access</p>' + perm('isHome', 'Home app', 'home') + perm('calendar', 'Calendar', 'calendar') + perm('notif', 'Notifications', 'notif') + perm('dnd', 'Do Not Disturb', 'dnd') + '</div>' +
       '<div class="grp"><div class="bupd"><span class="mono">Page ' + esc(PAGE_VERSION) + (info.onLive ? ' (GitHub)' : '') + ' · app ' + esc(info.app || call('version') || '?') + '</span><button class="btn sm" data-act="check">Check</button></div>' +

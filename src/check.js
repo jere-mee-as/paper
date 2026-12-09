@@ -435,6 +435,15 @@ const path = require('path');
   await p.evaluate(() => PAPER.onNative('home', null)); await settle();
   await find('restart'); expect((await p.$$eval('#results .row', (r) => r.map((x) => x.textContent))).some((t) => /Restart Paper/.test(t)), 'search "restart" offers Restart Paper');
   await tapEl('#results .row'); await wait(1600); expect(Math.round((await st()).hx) === 0 && (await st()).theme.color === 'lapis', 'Paper restarts on Home with settings kept');
+  // restart from Settings (0.15.1)
+  const icoA = await p.evaluate(() => (document.querySelector('.fic img[src^="/"]') || {}).src || 'none');
+  await p.evaluate(() => PAPER.onNative('home', null)); await settle();
+  { const c = await (await p.$('#clock')).boundingBox(); await touch('touchStart', c.x + 20, c.y + 20); await wait(620); await touch('touchEnd'); await settle(); }
+  await p.evaluate(() => { const b = document.querySelector('#sheet [data-act="restart"]'); b && b.scrollIntoView({ block: 'center' }); }); await wait(200);
+  expect(await p.isVisible('#sheet [data-act="restart"]'), 'Settings has a Restart Paper button'); await shot('26-settings-restart');
+  await tapEl('#sheet [data-act="restart"]'); await wait(1800);
+  const rs = await st(); expect(Math.round(rs.hx) === 0 && rs.theme.color === 'lapis', 'Settings → Restart reloads on Home with settings kept');
+  expect(!(await p.isVisible('#sheet [data-act="restart"]')), 'settings sheet gone after restart');
   // Maison layout (0.14.0)
   await p.evaluate(() => PAPER.setTheme({ color: 'paper', pat: 'none', layout: 'paper', view: 'grid', org: 'dock', gnames: false, wx: 'clear' })); await p.evaluate(() => PAPER.onNative('home', null)); await settle();
   expect(!(await p.isVisible('#mnav')), 'no Maison nav on the Paper layout');
